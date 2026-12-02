@@ -535,20 +535,32 @@ function renderWorkCases(cases) {
             <details class="work-case">
               <summary>
                 <span>${esc(item.title)}</span>
-                <small>${esc(item.period)}</small>
+                ${item.period ? `<small>${esc(item.period)}</small>` : ""}
               </summary>
               <div class="work-case-content">
                 ${item.uiGallery ? renderUIGallery(item.uiGallery) : ""}
-                <p class="work-text">${renderEmphasis(item.problem)}</p>
+                ${item.problem ? `<p class="work-text">${renderEmphasis(item.problem)}</p>` : ""}
                 <div class="work-points">
-                  <div>
-                    <h4>${COPY.workApproach}</h4>
-                    <p tabindex="0">${renderEmphasis(item.solution)}</p>
-                  </div>
-                  <div>
-                    <h4>${COPY.workOutcome}</h4>
-                    <p tabindex="0">${renderEmphasis(item.outcome)}</p>
-                  </div>
+                  ${
+                    item.solution
+                      ? /* HTML */ `
+                          <div>
+                            <h4>${COPY.workApproach}</h4>
+                            <p tabindex="0">${renderEmphasis(item.solution)}</p>
+                          </div>
+                        `
+                      : ""
+                  }
+                  ${
+                    item.outcome
+                      ? /* HTML */ `
+                          <div>
+                            <h4>${COPY.workOutcome}</h4>
+                            <p tabindex="0">${renderEmphasis(item.outcome)}</p>
+                          </div>
+                        `
+                      : ""
+                  }
                 </div>
                 ${
                   item.metrics?.length
@@ -599,6 +611,39 @@ function renderWorkCases(cases) {
   `;
 }
 
+// 세로형 시연 영상은 요약 오른쪽에, 가로형(wide) 영상은 요약 아래에 놓습니다.
+const sideMedia = (p) => Boolean(p.uiVideo && !p.uiVideo.wide);
+
+// 기술 태그와 링크 버튼. 세로형 영상이 있으면 왼쪽 칼럼 맨 아래에 놓아 빈 공간을 채웁니다.
+function workFooter(p) {
+  return /* HTML */ `
+    <div class="tool-chips">
+      ${p.technologies
+        .map(
+          (t) => /* HTML */ `
+            <span>${t}</span>
+          `,
+        )
+        .join("")}
+    </div>
+    ${p.links
+      .map(
+        (l) => /* HTML */ `
+          <a
+            class="pill"
+            style="margin-top:18px"
+            href="${esc(l.href)}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ${esc(l.label)} ↗
+          </a>
+        `,
+      )
+      .join("")}
+  `;
+}
+
 function renderWork() {
   return /* HTML */ `
     <section class="section" id="work" aria-labelledby="work-title">
@@ -628,11 +673,13 @@ function renderWork() {
                   <h3>${p.title}</h3>
                   <p class="role">${p.role}</p>
                   <div
-                    class="work-detail ${p.cases?.length ? "work-detail--cases" : ""}"
+                    class="work-detail ${p.cases?.length && !sideMedia(p) ? "work-detail--cases" : ""}"
                   >
                     <div>
                       <p class="work-text">${renderEmphasis(p.problem)}</p>
-                      <div class="work-points">
+                      <div
+                        class="work-points ${sideMedia(p) ? "work-points--stack" : ""}"
+                      >
                         <div>
                           <h4>${COPY.workApproach}</h4>
                           <p tabindex="0">${renderEmphasis(p.solution)}</p>
@@ -642,34 +689,13 @@ function renderWork() {
                           <p tabindex="0">${renderEmphasis(p.outcome)}</p>
                         </div>
                       </div>
+                      ${p.cases?.length && sideMedia(p) ? renderWorkCases(p.cases) : ""}
+                      ${sideMedia(p) ? workFooter(p) : ""}
                     </div>
-                    ${p.cases?.length ? "" : workUI(p)}
+                    ${!p.cases?.length || sideMedia(p) ? workUI(p) : ""}
                   </div>
-                  ${p.cases?.length ? `${p.uiGallery ? renderUIGallery(p.uiGallery) : ""}${renderWorkCases(p.cases)}` : ""}
-                  <div class="tool-chips">
-                    ${p.technologies
-                      .map(
-                        (t) => /* HTML */ `
-                          <span>${t}</span>
-                        `,
-                      )
-                      .join("")}
-                  </div>
-                  ${p.links
-                    .map(
-                      (l) => /* HTML */ `
-                        <a
-                          class="pill"
-                          style="margin-top:18px"
-                          href="${esc(l.href)}"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          ${esc(l.label)} ↗
-                        </a>
-                      `,
-                    )
-                    .join("")}
+                  ${p.cases?.length ? `${p.uiGallery ? renderUIGallery(p.uiGallery) : ""}${p.uiVideo && !sideMedia(p) ? workUI(p) : ""}${sideMedia(p) ? "" : renderWorkCases(p.cases)}` : ""}
+                  ${sideMedia(p) ? "" : workFooter(p)}
                 </div>
               </article>
             `,
